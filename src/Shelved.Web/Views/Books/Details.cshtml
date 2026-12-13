@@ -1,0 +1,152 @@
+@model BookDetailsViewModel
+@{
+    var book = Model.Book;
+    ViewData["Title"] = book.Title;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var shareUrl = Url.Action("Details", "Books", new { id = book.Id }, Context.Request.Scheme);
+}
+
+<div class="row g-4">
+    <div class="col-md-4 col-lg-3">
+        @if (book.CoverUrl is not null)
+        {
+            <img src="@book.CoverUrl" class="img-fluid rounded shadow-sm w-100 detail-cover" alt="Cover of @book.Title" />
+        }
+        else
+        {
+            <div class="cover cover-placeholder rounded detail-cover"><span>@book.Title</span></div>
+        }
+    </div>
+
+    <div class="col-md-8 col-lg-9">
+        <h1 class="h2 mb-1">@book.Title</h1>
+        <p class="lead mb-2">by <a asp-action="Index" asp-route-q="@book.Author">@book.Author</a></p>
+
+        <div class="d-flex align-items-center gap-2 mb-3">
+            <span class="fs-4"><partial name="_Stars" model="Model.AverageRating" /></span>
+            @if (Model.AverageRating.HasValue)
+            {
+                <span class="fs-5 fw-semibold">@Model.AverageRating.Value.ToString("0.0")</span>
+                <span class="text-muted">from @Model.ReviewCount rating@(Model.ReviewCount == 1 ? "" : "s")</span>
+            }
+            else
+            {
+                <span class="text-muted">No ratings yet</span>
+            }
+        </div>
+
+        <div class="mb-3">
+            @foreach (var bc in book.BookCategories.OrderBy(bc => bc.Category!.Name))
+            {
+                <a class="chip" asp-action="Index" asp-route-categoryId="@bc.CategoryId">@bc.Category!.Name</a>
+            }
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(book.Description))
+        {
+            <p class="description">@book.Description</p>
+        }
+
+        <dl class="row small text-muted mb-3">
+            @if (book.PublishedYear.HasValue)
+            {
+                <dt class="col-sm-3">First published</dt><dd class="col-sm-9">@book.PublishedYear</dd>
+            }
+            @if (book.Isbn is not null)
+            {
+                <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">@book.Isbn</dd>
+            }
+            <dt class="col-sm-3">Added by</dt>
+            <dd class="col-sm-9"><a asp-controller="Users" asp-action="Profile" asp-route-userName="@book.CreatedByUser?.UserName">@book.CreatedByUser?.DisplayName</a>
+                on @book.CreatedAtUtc.ToString("d MMM yyyy")</dd>
+            @if (book.OpenLibraryKey is not null)
+            {
+                <dt class="col-sm-3">More info</dt>
+                <dd class="col-sm-9"><a href="https://openlibrary.org@(book.OpenLibraryKey)" target="_blank" rel="noopener">Open Library ↗</a></dd>
+            }
+        </dl>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-share-url="@shareUrl" data-share-title="@book.Title by @book.Author">Share</button>
+            @if (Model.CanEditBook)
+            {
+                <a class="btn btn-outline-secondary btn-sm" asp-action="Edit" asp-route-id="@book.Id">Edit book</a>
+                <form asp-action="Delete" asp-route-id="@book.Id" method="post" class="d-inline"
+                      data-confirm="Delete this book and all its reviews? This can't be undone.">
+                    <button class="btn btn-outline-danger btn-sm">Delete book</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>
+
+<hr class="my-5" />
+
+<section id="reviews">
+    <h2 class="h4 mb-3">Reviews</h2>
+
+    @if (!signedIn)
+    {
+        <div class="alert alert-light border">
+            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Sign in</a> or
+            <a asp-controller="Account" asp-action="Register">create an account</a> to rate and review this book.
+        </div>
+    }
+    else if (Model.CurrentUserReview is null)
+    {
+        <div class="card mb-4">
+            <div class="card-body">
+                <h3 class="h6">Your rating</h3>
+                <form asp-controller="Reviews" asp-action="Create" method="post">
+                    <input type="hidden" name="BookId" value="@book.Id" />
+                    <partial name="_StarInput" model="0" />
+                    <label for="Comment" class="form-label mt-2 visually-hidden">Your review</label>
+                    <textarea id="Comment" name="Comment" class="form-control" rows="3" maxlength="2000"
+                              placeholder="What did you think? (optional)"></textarea>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <small class="text-muted"><span data-count-for="Comment">0</span>/2000</small>
+                        <button class="btn btn-accent">Post review</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    @if (Model.Reviews.Count == 0)
+    {
+        <p class="text-muted">No reviews yet. Be the first!</p>
+    }
+
+    @foreach (var review in Model.Reviews)
+    {
+        var mine = review.UserId == Model.CurrentUserReview?.UserId;
+        <article class="review card mb-3 @(mine ? "border-accent" : "")" id="review-@review.Id">
+            <div class="card-body">
+                <div class="d-flex justify-content-between flex-wrap gap-2">
+                    <div>
+                        <a class="fw-semibold" asp-controller="Users" asp-action="Profile" asp-route-userName="@review.User?.UserName">@review.User?.DisplayName</a>
+                        @if (mine) { <span class="badge text-bg-light">You</span> }
+                        <div><partial name="_Stars" model="(double?)review.Rating" /></div>
+                    </div>
+                    <small class="text-muted">
+                        @review.CreatedAtUtc.ToString("d MMM yyyy")
+                        @if (review.UpdatedAtUtc.HasValue) { <span title="Edited @review.UpdatedAtUtc.Value.ToString("g")">· edited</span> }
+                    </small>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(review.Comment))
+                {
+                    <p class="mt-2 mb-0 review-text">@review.Comment</p>
+                }
+                @if (mine)
+                {
+                    <div class="mt-2 d-flex gap-2">
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Reviews" asp-action="Edit" asp-route-id="@review.Id">Edit</a>
+                        <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@review.Id" method="post" data-confirm="Delete your review?">
+                            <button class="btn btn-sm btn-outline-danger">Delete</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </article>
+    }
+</section>

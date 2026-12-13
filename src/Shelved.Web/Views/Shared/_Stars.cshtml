@@ -1,0 +1,9 @@
+@model double?
+@* Read-only star display, e.g. ★★★★☆ 4.2 *@
+@{
+    var value = Model ?? 0;
+    var pct = Math.Clamp(value / 5 * 100, 0, 100);
+}
+<span class="stars" role="img" aria-label="@(Model.HasValue ? $"{Model:0.0} out of 5 stars" : "Not rated yet")">
+    <span class="stars-bg">★★★★★</span><span class="stars-fill" style="width:@pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%">★★★★★</span>
+</span>

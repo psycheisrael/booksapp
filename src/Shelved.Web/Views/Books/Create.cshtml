@@ -1,0 +1,28 @@
+@model BookFormViewModel
+@{ ViewData["Title"] = "Add a book"; }
+<h1 class="h3 mb-3">Add a book</h1>
+
+<div class="card mb-4 lookup-card">
+    <div class="card-body">
+        <label for="olQuery" class="form-label fw-semibold">Autofill from Open Library</label>
+        <div class="input-group">
+            <input id="olQuery" class="form-control" maxlength="100" placeholder="e.g. The Hobbit Tolkien" />
+            <button id="olSearch" class="btn btn-ink" type="button">Look up</button>
+        </div>
+        <div id="olStatus" class="small text-muted mt-2" aria-live="polite"></div>
+        <div id="olResults" class="ol-results mt-2"></div>
+    </div>
+</div>
+
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <partial name="_BookForm" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-accent">Add book</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/book-lookup.js" asp-append-version="true"></script>
+}

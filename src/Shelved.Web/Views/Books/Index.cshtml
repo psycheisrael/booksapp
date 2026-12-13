@@ -1,0 +1,61 @@
+@model BookListViewModel
+@{ ViewData["Title"] = Model.Heading; }
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">@Model.Heading</h1>
+        <div class="text-muted small">@Model.Results.TotalCount book@(Model.Results.TotalCount == 1 ? "" : "s")</div>
+    </div>
+</div>
+
+<form method="get" asp-action="Index" class="row g-2 mb-4 filter-bar" role="search">
+    <div class="col-md-5">
+        <label class="visually-hidden" for="q">Title or author</label>
+        <input id="q" name="q" class="form-control" maxlength="100" placeholder="Title or author" value="@Model.Query.Q" />
+    </div>
+    <div class="col-6 col-md-3">
+        <label class="visually-hidden" for="categoryId">Genre</label>
+        <select id="categoryId" name="categoryId" class="form-select" data-autosubmit>
+            <option value="">All genres</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.Query.CategoryId)">@c.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-6 col-md-2">
+        <label class="visually-hidden" for="sort">Sort</label>
+        <select id="sort" name="sort" class="form-select" data-autosubmit>
+            <option value="TopRated" selected="@(Model.Query.Sort == BookSort.TopRated)">Best rated</option>
+            <option value="MostReviewed" selected="@(Model.Query.Sort == BookSort.MostReviewed)">Most reviewed</option>
+            <option value="Newest" selected="@(Model.Query.Sort == BookSort.Newest)">Newest</option>
+            <option value="Title" selected="@(Model.Query.Sort == BookSort.Title)">Title A–Z</option>
+        </select>
+    </div>
+    <div class="col-md-2 d-grid"><button class="btn btn-ink">Search</button></div>
+</form>
+
+<div class="genre-chips mb-4">
+    <a class="chip @(Model.Query.CategoryId is null ? "active" : "")" asp-action="Index" asp-route-q="@Model.Query.Q" asp-route-sort="@Model.Query.Sort">All</a>
+    @foreach (var c in Model.Categories)
+    {
+        <a class="chip @(c.Id == Model.Query.CategoryId ? "active" : "")" asp-action="Index"
+           asp-route-q="@Model.Query.Q" asp-route-categoryId="@c.Id" asp-route-sort="@Model.Query.Sort">@c.Name</a>
+    }
+</div>
+
+@if (Model.Results.TotalCount == 0)
+{
+    <div class="text-center text-muted py-5">
+        <p class="mb-3">No books match that search.</p>
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <a class="btn btn-accent" asp-action="Create">Add it yourself</a>
+        }
+    </div>
+}
+else
+{
+    <partial name="_BookGrid" model="Model.Results.Items" />
+    <partial name="_Pager" model="Model.Results" />
+}

@@ -1,0 +1,15 @@
+@model UserProfileViewModel
+@{
+    ViewData["Title"] = Model.DisplayName;
+    var isMe = User.Identity?.Name == Model.UserName;
+}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">@(isMe ? "My books" : Model.DisplayName)</h1>
+        <div class="text-muted small">@@@Model.UserName · joined @Model.JoinedAtUtc.ToString("MMM yyyy") ·
+            @Model.BooksAdded.TotalCount book@(Model.BooksAdded.TotalCount == 1 ? "" : "s") added · @Model.ReviewCount review@(Model.ReviewCount == 1 ? "" : "s")</div>
+    </div>
+    @if (isMe) { <a class="btn btn-accent" asp-controller="Books" asp-action="Create">+ Add book</a> }
+</div>
+<partial name="_BookGrid" model="Model.BooksAdded.Items" />
+<partial name="_Pager" model="Model.BooksAdded" />

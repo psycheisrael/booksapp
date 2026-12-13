@@ -1,0 +1,31 @@
+@model BookSummary
+<div class="col">
+    <a class="card book-card h-100 text-decoration-none" asp-controller="Books" asp-action="Details" asp-route-id="@Model.Id">
+        <div class="cover-wrap">
+            @if (Model.CoverUrl is not null)
+            {
+                <img src="@Model.CoverUrl" class="cover" alt="Cover of @Model.Title" loading="lazy" />
+            }
+            else
+            {
+                <div class="cover cover-placeholder"><span>@Model.Title</span></div>
+            }
+        </div>
+        <div class="card-body p-2">
+            <h3 class="h6 mb-0 text-truncate" title="@Model.Title">@Model.Title</h3>
+            <div class="small text-muted text-truncate">@Model.Author</div>
+            <div class="small mt-1">
+                <partial name="_Stars" model="Model.AverageRating" />
+                @if (Model.AverageRating.HasValue)
+                {
+                    <span class="fw-semibold">@Model.AverageRating.Value.ToString("0.0")</span>
+                    <span class="text-muted">(@Model.ReviewCount)</span>
+                }
+                else
+                {
+                    <span class="text-muted">No ratings</span>
+                }
+            </div>
+        </div>
+    </a>
+</div>

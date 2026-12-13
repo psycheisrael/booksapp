@@ -1,0 +1,20 @@
+@model PagedResult<BookSummary>
+@* Keeps all current query-string values and swaps only "page". *@
+@{
+    string PageUrl(int page)
+    {
+        var q = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
+        q["page"] = page.ToString();
+        return Context.Request.Path + Microsoft.AspNetCore.Http.QueryString.Create(q!);
+    }
+}
+@if (Model.TotalPages > 1)
+{
+    <nav aria-label="Pages" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item @(Model.HasPrevious ? "" : "disabled")"><a class="page-link" href="@PageUrl(Model.Page - 1)">Previous</a></li>
+            <li class="page-item disabled"><span class="page-link">Page @Model.Page of @Model.TotalPages</span></li>
+            <li class="page-item @(Model.HasNext ? "" : "disabled")"><a class="page-link" href="@PageUrl(Model.Page + 1)">Next</a></li>
+        </ul>
+    </nav>
+}

@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = null;
+    var topRated = (PagedResult<BookSummary>)ViewBag.TopRated;
+    var newest = (PagedResult<BookSummary>)ViewBag.Newest;
+}
+<section class="hero rounded-4 p-4 p-md-5 mb-5">
+    <h1 class="display-6 fw-bold">Find your next great read.</h1>
+    <p class="lead mb-4">Rate the books you've read, review them, and see what everyone else thinks.</p>
+    <form asp-controller="Books" asp-action="Index" method="get" class="row g-2" role="search">
+        <div class="col-md-8"><input name="q" class="form-control form-control-lg" maxlength="100" placeholder="Search by title or author…" aria-label="Search" /></div>
+        <div class="col-md-4 d-grid"><button class="btn btn-accent btn-lg">Search</button></div>
+    </form>
+</section>
+
+<section class="mb-5">
+    <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 class="h4 mb-0">Highest rated</h2>
+        <a asp-controller="Books" asp-action="Index" asp-route-sort="TopRated">See all →</a>
+    </div>
+    <partial name="_BookGrid" model="topRated.Items.Take(6).ToList()" />
+</section>
+
+<section>
+    <div class="d-flex justify-content-between align-items-baseline mb-3">
+        <h2 class="h4 mb-0">Recently added</h2>
+        <a asp-controller="Books" asp-action="Index" asp-route-sort="Newest">See all →</a>
+    </div>
+    <partial name="_BookGrid" model="newest.Items.Take(6).ToList()" />
+</section>

@@ -1,0 +1,11 @@
+@model BookFormViewModel
+@{ ViewData["Title"] = $"Edit {Model.Title}"; }
+<h1 class="h3 mb-3">Edit book</h1>
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+    <partial name="_BookForm" model="Model" />
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-accent">Save changes</button>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Cancel</a>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

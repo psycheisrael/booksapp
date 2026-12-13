@@ -1,0 +1,21 @@
+@model RegisterViewModel
+@{ ViewData["Title"] = "Create account"; }
+<div class="row justify-content-center">
+    <div class="col-md-7 col-lg-5">
+        <h1 class="h3 mb-4">Create your account</h1>
+        <form asp-action="Register" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+            @foreach (var (field, auto) in new[] { ("UserName", "username"), ("DisplayName", "nickname"), ("Email", "email"), ("Password", "new-password"), ("ConfirmPassword", "new-password") })
+            {
+                <div class="mb-3">
+                    @Html.Label(field, null, new { @class = "form-label" })
+                    @Html.Editor(field, new { htmlAttributes = new { @class = "form-control", autocomplete = auto } })
+                    @Html.ValidationMessage(field, null, new { @class = "text-danger small" })
+                </div>
+            }
+            <button class="btn btn-accent w-100">Create account</button>
+        </form>
+        <p class="mt-3 small text-center">Already a member? <a asp-action="Login">Sign in</a></p>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

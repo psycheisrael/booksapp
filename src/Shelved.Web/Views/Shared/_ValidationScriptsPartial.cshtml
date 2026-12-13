@@ -1,0 +1,12 @@
+<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // The server-side patterns use Unicode classes like \p{L} (letters in any language).
+    // jQuery Validate builds `new RegExp(pattern)` without the "u" flag, where \p{L} doesn't work,
+    // so re-register the "regex" rule to compile patterns in Unicode mode.
+    $.validator.addMethod("regex", function (value, element, params) {
+        if (this.optional(element)) return true;
+        const match = new RegExp(params, "u").exec(value);
+        return match !== null && match.index === 0 && match[0].length === value.length;
+    });
+</script>

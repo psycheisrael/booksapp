@@ -1,0 +1,54 @@
+# AWS CodeBuild spec — used by the CodePipeline "Build" stage.
+# Required CodeBuild environment variables (store SONAR_TOKEN in Secrets Manager / Parameter Store):
+#   SONAR_TOKEN, SONAR_ORGANIZATION, SONAR_PROJECT_KEY
+version: 0.2
+
+env:
+  secrets-manager:
+    SONAR_TOKEN: shelved/sonarcloud:token
+
+phases:
+  install:
+    runtime-versions:
+      dotnet: 8.0
+    commands:
+      - dotnet tool restore
+      - dotnet tool install --global dotnet-sonarscanner
+      - export PATH="$PATH:/root/.dotnet/tools"
+
+  pre_build:
+    commands:
+      - dotnet restore
+      - >
+        dotnet sonarscanner begin
+        /k:"$SONAR_PROJECT_KEY" /o:"$SONAR_ORGANIZATION"
+        /d:sonar.host.url="https://sonarcloud.io"
+        /d:sonar.token="$SONAR_TOKEN"
+        /d:sonar.cs.opencover.reportsPaths="**/coverage.opencover.xml"
+        /d:sonar.exclusions="**/wwwroot/lib/**,**/Migrations/**"
+        /d:sonar.coverage.exclusions="**/Views/**,**/Program.cs"
+
+  build:
+    commands:
+      - dotnet build --configuration Release --no-restore
+      - >
+        dotnet test --configuration Release --no-build
+        --logger "trx;LogFileName=test-results.trx"
+        --collect:"XPlat Code Coverage;Format=opencover"
+        --results-directory ./TestResults
+
+  post_build:
+    commands:
+      - dotnet sonarscanner end /d:sonar.token="$SONAR_TOKEN"
+      - dotnet publish src/Shelved.Web --configuration Release --no-build -o ./publish
+      # SQL script for the database step / DBA review (idempotent, safe to re-run)
+      - dotnet ef migrations script --idempotent -p src/Shelved.Web -o ./publish/database/Shelved.sql
+
+reports:
+  unit-tests:
+    files: ["**/test-results.trx"]
+    file-format: VisualStudioTrx
+
+artifacts:
+  base-directory: publish
+  files: ["**/*"]

@@ -1,0 +1,66 @@
+@model BookFormViewModel
+<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<input type="hidden" asp-for="Id" />
+<input type="hidden" asp-for="ExternalCoverUrl" />
+<input type="hidden" asp-for="OpenLibraryKey" />
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="mb-3">
+            <label asp-for="Title" class="form-label"></label>
+            <input asp-for="Title" class="form-control" maxlength="200" />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Author" class="form-label"></label>
+            <input asp-for="Author" class="form-control" maxlength="150" />
+            <span asp-validation-for="Author" class="text-danger small"></span>
+        </div>
+        <div class="row">
+            <div class="col-sm-6 mb-3">
+                <label asp-for="Isbn" class="form-label"></label>
+                <input asp-for="Isbn" class="form-control" maxlength="17" placeholder="978-0-261-10221-7" />
+                <span asp-validation-for="Isbn" class="text-danger small"></span>
+            </div>
+            <div class="col-sm-6 mb-3">
+                <label asp-for="PublishedYear" class="form-label"></label>
+                <input asp-for="PublishedYear" class="form-control" type="number" min="1450" max="@(DateTime.UtcNow.Year + 1)" />
+                <span asp-validation-for="PublishedYear" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="6" maxlength="4000"></textarea>
+            <span asp-validation-for="Description" class="text-danger small"></span>
+        </div>
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6">Genres</legend>
+            <div class="genre-checks">
+                @foreach (var c in Model.AvailableCategories)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="CategoryIds" value="@c.Value" id="cat-@c.Value" checked="@c.Selected" />
+                        <label class="form-check-label" for="cat-@c.Value">@c.Text</label>
+                    </div>
+                }
+            </div>
+            <span asp-validation-for="CategoryIds" class="text-danger small"></span>
+        </fieldset>
+    </div>
+
+    <div class="col-md-4">
+        <label class="form-label">Cover</label>
+        @{ var preview = Model.ExternalCoverUrl ?? Model.CurrentCoverUrl; }
+        <img id="coverPreview" src="@preview" alt="Cover preview" class="img-fluid rounded shadow-sm mb-2 w-100 @(preview is null ? "d-none" : "")" />
+        <input asp-for="CoverImage" type="file" class="form-control" accept=".jpg,.jpeg,.png,.gif,.webp,image/*" />
+        <div class="form-text">JPG, PNG, GIF or WEBP, up to 2&nbsp;MB. Leave empty to use the Open Library cover.</div>
+        <span asp-validation-for="CoverImage" class="text-danger small"></span>
+        @if (Model.Id.HasValue && Model.CurrentCoverUrl is not null)
+        {
+            <div class="form-check mt-2">
+                <input asp-for="RemoveCover" class="form-check-input" />
+                <label asp-for="RemoveCover" class="form-check-label">Remove current cover</label>
+            </div>
+        }
+    </div>
+</div>

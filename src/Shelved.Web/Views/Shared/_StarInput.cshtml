@@ -1,0 +1,10 @@
+@model int
+@* Accessible 1–5 star picker made from radio buttons. Name is always "Rating". *@
+@{ var prefix = ViewData["IdPrefix"] as string ?? "rating"; }
+<fieldset class="star-input" aria-label="Star rating">
+    @for (var i = 5; i >= 1; i--)
+    {
+        <input type="radio" id="@prefix-@i" name="Rating" value="@i" @(Model == i ? "checked" : "") required />
+        <label for="@prefix-@i" title="@i star@(i > 1 ? "s" : "")">★</label>
+    }
+</fieldset>

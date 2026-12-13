@@ -1,0 +1,21 @@
+@model ReviewFormViewModel
+@{ ViewData["Title"] = "Edit review"; }
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <h1 class="h3 mb-1">Edit your review</h1>
+        <p class="text-muted mb-4">of <a asp-controller="Books" asp-action="Details" asp-route-id="@Model.BookId">@Model.BookTitle</a></p>
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <div asp-validation-summary="All" class="text-danger small"></div>
+            <input type="hidden" asp-for="BookId" />
+            <input type="hidden" asp-for="BookTitle" />
+            <partial name="_StarInput" model="Model.Rating" />
+            <label asp-for="Comment" class="form-label mt-3">Your review</label>
+            <textarea asp-for="Comment" class="form-control" rows="6" maxlength="2000"></textarea>
+            <small class="text-muted"><span data-count-for="Comment">0</span>/2000</small>
+            <div class="mt-3 d-flex gap-2">
+                <button class="btn btn-accent">Save</button>
+                <a class="btn btn-outline-secondary" asp-controller="Books" asp-action="Details" asp-route-id="@Model.BookId">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
