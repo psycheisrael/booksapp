@@ -73,6 +73,27 @@ dotnet test
 
 > For production on AWS, swap `LocalImageStorage` for an S3 version of `IImageStorage`, because local files don't survive redeploys.
 
+## Putting it online
+
+The app ships as a Docker image (`Dockerfile`). On startup it creates or updates the database tables itself. It serves `/health` for the host's health checks, and keeps sign-ins valid across restarts by storing its encryption keys in the database.
+
+Settings, as environment variables:
+
+| Variable | Value |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | the SQL Server connection string |
+| `Database__SeedDemoData` | `true` on a fresh site to load 12 sample books (real Open Library covers) |
+| `ASPNETCORE_ENVIRONMENT` | `Production` |
+
+**AWS (matches the pipeline):**
+
+1. **Database:** create an **RDS for SQL Server Express** instance (`db.t3.micro` is free-tier eligible).
+2. **App image:** push the Docker image to **ECR**. You can add `docker build` and `docker push` to `buildspec.yml`.
+3. **Run it:** create an **App Runner** service from that image on port `8080`, with the environment variables above. **Elastic Beanstalk** (Docker platform) works too.
+4. **Connect them:** allow the app to reach the database on port 1433 (the RDS security group, or an App Runner VPC connector).
+
+**Cheapest alternative:** an **Azure SQL Database** free offer plus any Docker host (Azure App Service, Render, Fly.io).
+
 ## Ideas for later
 
 Comment threads under reviews · "want to read" shelves · admin moderation role · S3 cover storage · email confirmation

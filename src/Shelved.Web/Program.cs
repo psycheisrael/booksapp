@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -69,21 +71,38 @@ try
 
     builder.Services.AddControllersWithViews();
 
+    // ---- Hosting -------------------------------------------------------------
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Shelved")
+        .PersistKeysToDbContext<ApplicationDbContext>();
+    builder.Services.AddHealthChecks().AddDbContextCheck<ApplicationDbContext>("database");
+    builder.Services.Configure<ForwardedHeadersOptions>(o =>
+    {
+        // Behind a cloud load balancer (AWS ALB, App Runner, Render…) the original scheme/IP arrive in X-Forwarded-* headers.
+        o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        o.KnownNetworks.Clear();
+        o.KnownProxies.Clear();
+    });
+
     var app = builder.Build();
 
     if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     {
         using var scope = app.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.MigrateAsync();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        await db.Database.MigrateAsync();
+        if (app.Configuration.GetValue<bool>("Database:SeedDemoData"))
+            await DemoDataSeeder.SeedAsync(db, app.Logger);
     }
 
     // ---- Pipeline (order matters) -------------------------------------------
+    app.UseForwardedHeaders();
     app.UseExceptionHandler("/error");             // unexpected errors -> logged + friendly 500 page
     if (!app.Environment.IsDevelopment()) app.UseHsts();
     app.UseStatusCodePagesWithReExecute("/status/{0}");
     app.UseMiddleware<DomainExceptionMiddleware>(); // NotFound/Forbidden exceptions -> 404/403
 
-    app.UseHttpsRedirection();
+    if (!app.Configuration.GetValue<bool>("Hosting:BehindTlsProxy")) app.UseHttpsRedirection();
     app.UseStaticFiles();
     app.UseSerilogRequestLogging();
     app.UseRouting();
@@ -91,6 +110,7 @@ try
     app.UseAuthentication();
     app.UseAuthorization();
 
+    app.MapHealthChecks("/health");
     app.MapControllerRoute("default", "{controller=Home}/{action=Index}/{id?}");
 
     app.Run();

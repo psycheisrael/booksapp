@@ -1,0 +1,7 @@
+**/bin
+**/obj
+**/logs
+**/TestResults
+.git
+src/Shelved.Web/wwwroot/uploads/*
+!src/Shelved.Web/wwwroot/uploads/.gitkeep
